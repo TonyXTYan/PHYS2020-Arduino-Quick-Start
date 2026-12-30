@@ -595,7 +595,7 @@ Once you upload the code, you should see the data streamed to Serial and logged 
 
 ### Other things to consider
 
-* `SDCardDataLogger.ino` will dump data onto SD immediately after the Arduino is powered, and the only way to stop is to power down the Arduino. Consider adding a push button to start and stop recording. 
+* `SDCardDataLogger.ino` starts recording to SD when the Arduino is powered. To stop SD recording, open Serial Monitor at 2000000 baud, send `s` (or `S`), and wait for `SD STOPPED` confirming the file is closed and no further SD writes will occur. Serial sensor output continues. Then switch off the board before removing the card; restart with a card inserted to begin a new file. Do not unplug during recording. Flushing reduces buffered-data loss but does not guarantee that a subsequent write or card removal is safe; the SD library's flush and close calls cannot report every physical card failure. If `SD ERROR` appears, recording has stopped but recent data may be incomplete. 
 * Arduino doesn't have a built-in real-time clock, only an internal timer to count the time from boot. So the only labels for which recording are their file names. You should think about how to organise your data files. 
 * My quick test shows this logs data at about 40kB/min, which a 256MB SD card will take a few days to fill up. 
 * Arduino Nano has a built-in reset button. If you press it once, Arduino will restart and automatically run `SDCardDataLogger.ino`, creating a new file and recording. 
