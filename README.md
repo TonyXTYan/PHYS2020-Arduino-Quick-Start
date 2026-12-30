@@ -486,7 +486,7 @@ Tms,690,Acc,-3.11,3.47,-8.85,Rot,-0.08,-0.02,0.02,V1,0.00,TC,0.00,TS,25.00,
 ...
 ```
 
-The first three lines are just checking setup; from the fourth line onwards, they show the exact data logged to the SD card. 
+The startup lines report setup and the stop-command hint; subsequent sample lines show the data logged to SD while recording. The `SD STOPPED` or `SD ERROR` status is sent only to Serial.
 
 * `Tms` is milliseconds since Arduino boot.
 * `Acc` shows x,y,z acceleration (m/s^2) and `Rot` shows xyz rotation (rad/s) using MPU6050
@@ -595,7 +595,9 @@ Once you upload the code, you should see the data streamed to Serial and logged 
 
 ### Other things to consider
 
-* `SDCardDataLogger.ino` will dump data onto SD immediately after the Arduino is powered, and the only way to stop is to power down the Arduino. Consider adding a push button to start and stop recording. 
+* SD recording starts when the Arduino is powered. In Serial Monitor at 2000000 baud, send `s` (or `S`) and wait for `SD STOPPED`: the file is closed and no further SD writes will occur. Serial sensor output continues. Switch off the board before removing the card; restart with a card inserted to begin a new file.
+* Do not unplug during recording. Flushing reduces buffered-data loss but cannot guarantee that a subsequent write or card removal is safe, and the SD library cannot report every physical card failure. If `SD ERROR` appears, recording has stopped but recent data may be incomplete.
+* For standalone recording without a Serial Monitor, switch off power before removing the card; the current sample can be incomplete. A physical stop button can be added in a future version.
 * Arduino doesn't have a built-in real-time clock, only an internal timer to count the time from boot. So the only labels for which recording are their file names. You should think about how to organise your data files. 
 * My quick test shows this logs data at about 40kB/min, which a 256MB SD card will take a few days to fill up. 
 * Arduino Nano has a built-in reset button. If you press it once, Arduino will restart and automatically run `SDCardDataLogger.ino`, creating a new file and recording. 

@@ -83,12 +83,47 @@ void setup()
   myFile = SD.open(fileName, FILE_WRITE); // Create and open the new log file 
   if (!myFile) {
     Serial.println("Could not create log file.");
+  } else {
+    Serial.println(F("Send s in Serial Monitor to stop SD recording."));
+  }
+}
+
+
+// SD.flush() and close() return void; this acknowledges closing the handle,
+// not a guarantee that a damaged card has persisted every byte.
+void stopSDRecording(bool writeFailed) {
+  if (myFile) {
+    if (!writeFailed) {
+      myFile.flush();
+    }
+    myFile.close();
+  }
+  if (writeFailed) {
+    Serial.println(F("SD ERROR: recording stopped; data may be incomplete. Serial continues."));
+  } else {
+    Serial.println(F("SD STOPPED: no open file; no further SD writes. Serial continues."));
+  }
+}
+
+// Check commands between complete samples. A stop leaves serial logging
+// running and never reopens the file until the board is restarted.
+void checkSDStopCommand() {
+  bool requested = false;
+  while (Serial.available() > 0) {
+    int command = Serial.read();
+    if (command == 's' || command == 'S') {
+      requested = true;
+    }
+  }
+  if (requested) {
+    stopSDRecording(myFile && myFile.getWriteError());
   }
 }
 
 
 void loop()
 {
+  checkSDStopCommand();
   logToSerialAndSD("Tms", millis()); // Log milliseconds since startup
 
   // // MPU6050 
@@ -124,7 +159,14 @@ void loop()
 
   // finishing loop
   logToSerialAndSD(); // linebreak 
-  myFile.flush(); // so that you can hot unplug SD card without losing data.
+  if (myFile) {
+    if (myFile.getWriteError()) {
+      stopSDRecording(true);
+    } else {
+      // Flush reduces buffered-data loss, but never permits hot unplugging.
+      myFile.flush();
+    }
+  }
   delay(1); // delay 1ms, basically logging as fast as possible (about 200Hz), increase delay if oversampling.
 }
 
